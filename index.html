@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico Financeiro Perpétuo</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #eef2f3; padding: 20px; color: #333; }
+        .container { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 600px; margin: auto; }
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 20px; }
+        .input-box { display: flex; gap: 10px; margin-bottom: 25px; background: #f8f9fa; padding: 15px; border-radius: 8px; }
+        input { flex: 1; padding: 12px; border: 2px solid #ddd; border-radius: 6px; font-size: 16px; }
+        button { padding: 12px 20px; background: #007bff; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0056b3; }
+        
+        .historico { margin-top: 30px; }
+        .mes-container { margin-bottom: 20px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
+        .mes-titulo { background: #2c3e50; color: white; padding: 10px 15px; font-weight: bold; display: flex; justify-content: space-between; }
+        
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { padding: 12px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+        th { background: #f1f1f1; }
+        .total-mes { background: #d4edda; font-weight: bold; }
+        .aviso-vazio { text-align: center; color: #777; padding: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Registro Diário Contínuo</h2>
+    
+    <div class="input-box">
+        <input type="number" id="valorInput" placeholder="Digite o valor de hoje (Ex: 50.00)">
+        <button onclick="salvarRegistro()">Registrar</button>
+    </div>
+
+    <div id="listaHistorico" class="historico">
+        </div>
+</div>
+
+<script>
+    // Carrega os dados ou inicia um array vazio
+    let bancoDeDados = JSON.parse(localStorage.getItem('app_financeiro_total')) || [];
+
+    function salvarRegistro() {
+        const input = document.getElementById('valorInput');
+        const valor = parseFloat(input.value);
+
+        if (isNaN(valor)) {
+            alert("Por favor, insira um número válido.");
+            return;
+        }
+
+        const agora = new Date();
+        const novoRegistro = {
+            dia: agora.getDate(),
+            mes: agora.toLocaleString('pt-br', { month: 'long' }).toUpperCase(),
+            ano: agora.getFullYear(),
+            valor: valor,
+            timestamp: agora.getTime()
+        };
+
+        bancoDeDados.push(novoRegistro);
+        localStorage.setItem('app_financeiro_total', JSON.stringify(bancoDeDados));
+        input.value = '';
+        renderizarHistorico();
+    }
+
+    function renderizarHistorico() {
+        const lista = document.getElementById('listaHistorico');
+        lista.innerHTML = '';
+
+        if (bancoDeDados.length === 0) {
+            lista.innerHTML = '<div class="aviso-vazio">Nenhum registro encontrado.</div>';
+            return;
+        }
+
+        // Agrupar por Mês/Ano
+        const grupos = {};
+        bancoDeDados.forEach(reg => {
+            const chave = `${reg.mes} ${reg.ano}`;
+            if (!grupos[chave]) grupos[chave] = [];
+            grupos[chave].push(reg);
+        });
+
+        // Criar as tabelas para cada mês
+        for (const mesAno in grupos) {
+            let somaMes = 0;
+            let htmlTabela = `
+                <div class="mes-container">
+                    <div class="mes-titulo">
+                        <span>${mesAno}</span>
+                        <span id="total-${mesAno}">Total: 0.00</span>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Dia</th>
+                                <th>Valor Inserido</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+
+            grupos[mesAno].forEach(reg => {
+                somaMes += reg.valor;
+                htmlTabela += `
+                    <tr>
+                        <td>Dia ${reg.dia}</td>
+                        <td>R$ ${reg.valor.toFixed(2)}</td>
+                    </tr>`;
+            });
+
+            htmlTabela += `</tbody></table></div>`;
+            lista.innerHTML = htmlTabela + lista.innerHTML; // O mês mais recente fica no topo
+            document.getElementById(`total-${mesAno}`).innerText = `Total: R$ ${somaMes.toFixed(2)}`;
+        }
+    }
+
+    // Iniciar a tela
+    renderizarHistorico();
+</script>
+
+</body>
+</html>
